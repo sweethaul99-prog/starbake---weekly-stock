@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Starbake Stock</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <style>
+    body { font-family: -apple-system, system-ui, Arial; margin: 0; background:#f5f5f5; }
+    header { padding: 14px 16px; background:#111; color:#fff; position:sticky; top:0; z-index:5; }
+    .wrap { padding: 12px 12px 90px; max-width: 980px; margin: 0 auto; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    input, select, button, textarea {
+      font-size:16px; padding:10px; border:1px solid #ddd; border-radius:12px; background:#fff;
+    }
+    textarea { resize: vertical; }
+    button { background:#111; color:#fff; border:none; padding:10px 14px; border-radius:12px; }
+    button.secondary { background:#fff; color:#111; border:1px solid #ddd; }
+    button.danger { background:#fff; color:#b00020; border:1px solid #f0c7cd; }
+    .card { background:#fff; border:1px solid #e5e5e5; border-radius:16px; padding:12px; }
+    .list { display:flex; flex-direction:column; gap:10px; margin-top:10px; }
+    .muted { color:#666; font-size:13px; }
+    .tag { font-size:12px; padding:4px 8px; border:1px solid #ddd; border-radius:999px; background:#fafafa; }
+    .group { margin-top:14px; }
+    .group h3 { margin: 10px 4px 6px; font-size: 14px; color:#222; }
+    .group h4 { margin: 8px 6px 6px; font-size: 13px; color:#444; font-weight:600; }
+    .grid { display:grid; grid-template-columns: 1fr; gap:10px; }
+    @media (min-width: 760px) { .grid { grid-template-columns: 1fr 1fr; } }
+    .footerbar {
+      position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid #e5e5e5;
+      padding:10px; display:flex; gap:10px; justify-content:center; z-index:6;
+    }
+    .pill { background:#fff; border:1px solid #ddd; border-radius:999px; padding:6px 10px; font-size:13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div style="font-weight:800; letter-spacing:0.2px;">Starbake Stock</div>
+    <div class="muted" style="color:#cfcfcf;">Phone-friendly stock & ordering (Mon/Wed)</div>
+  </header>
+
+  <div class="wrap">
+    <div class="card">
+      <div class="row">
+        <input id="search" placeholder="Search product / category / notes..." style="flex:1; min-width:220px;">
+        <select id="filterDay" title="Filter">
+          <option value="all">All</option>
+          <option value="mon">Monday only</option>
+          <option value="wed">Wednesday only</option>
+        </select>
+        <button id="addBtn">+ Add</button>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <span class="pill" id="countPill">0 items</span>
+        <span class="muted">Edits save to your device.</span>
+      </div>
+    </div>
+
+    <div id="list" class="list"></div>
+
+    <div class="card" style="margin-top:12px;">
+      <div style="font-weight:800; margin-bottom:8px;">Backup / Restore (optional)</div>
+      <div class="row">
+        <input type="file" id="csvFile" accept=".csv,text/csv" />
+        <button class="secondary" id="exportBtn">Export CSV</button>
+        <button class="secondary" id="reloadBtn">Reload original sheet</button>
+        <button class="danger" id="resetBtn">Reset all data</button>
+      </div>
+      <div class="muted" style="margin-top:8px;">
+        CSV columns: section,category,product,total_available,mon_order,mon_order_placed,mon_collection,wed_order,wed_order_placed,wed_collection,notes
+      </div>
+    </div>
+  </div>
+
+  <div class="footerbar">
+    <button id="saveBtn">Save</button>
+    <button class="secondary" id="addHomeBtn" title="Instructions">Add to iPhone Home Screen</button>
+  </div>
+
+  <script>
+    // Embedded initial data from your spreadsheet (Monday 12th January.xlsx)
+    window.__INITIAL_DATA__ = [
+  {
+    "id": "r6",
+    "section": "",
+    "category": "Bakery products",
+    "product": "cream roll",
+    "total_available": "",
+    "mon_order": "sufficient",
+    "mon_order_placed": "",
+    "mon_collection": "",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": ""
+  },
+  {
+    "id": "r7",
+    "section": "",
+    "category": "Bakery products",
+    "product": "Cake Rusk",
+    "total_available": "",
+    "mon_order": "15 packs",
+    "mon_order_placed": "2026-01-12",
+    "mon_collection": "2026-01-12",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": "informed yasir - will drop as not ready"
+  },
+  {
+    "id": "r8",
+    "section": "",
+    "category": "Bakery products",
+    "product": "chocolate sponge",
+    "total_available": "",
+    "mon_order": "",
+    "mon_order_placed": "",
+    "mon_collection": "",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": ""
+  },
+  {
+    "id": "r9",
+    "section": "",
+    "category": "Bakery products",
+    "product": "pastry sheets",
+    "total_available": "",
+    "mon_order": "3 boxes",
+    "mon_order_placed": "2026-01-12",
+    "mon_collection": "2026-01-14",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": "khadija needs for Wednesday"
+  },
+  {
+    "id": "r11",
+    "section": "",
+    "category": "food / savoury",
+    "product": "Panini - mexican chicken",
+    "total_available": "",
+    "mon_order": "",
+    "mon_order_placed": "",
+    "mon_collection": "",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": "to be confirmed by khadija & ateeq"
+  },
+  {
+    "id": "r12",
+    "section": "",
+    "category": "food / savoury",
+    "product": "Panini - tandoori chicken",
+    "total_available": "",
+    "mon_order": "",
+    "mon_order_placed": "",
+    "mon_collection": "",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": ""
+  },
+  {
+    "id": "r13",
+    "section": "",
+    "category": "food / savoury",
+    "product": "panini - cheese",
+    "total_available": "",
+    "mon_order": "",
+    "mon_order_placed": "",
+    "mon_collection": "",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": ""
+  },
+  {
+    "id": "r14",
+    "section": "",
+    "category": "food / savoury",
+    "product": "Pasta Pot",
+    "total_available": "",
+    "mon_order": "",
+    "mon_order_placed": "",
+    "mon_collection": "",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": "to be confirmed by khadija & ateeq"
+  },
+  {
+    "id": "r15",
+    "section": "",
+    "category": "food / savoury",
+    "product": "Pasta Pot",
+    "total_available": "",
+    "mon_order": "",
+    "mon_order_placed": "",
+    "mon_collection": "",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": ""
+  },
+  {
+    "id": "r16",
+    "section": "",
+    "category": "food / savoury",
+    "product": "Pasta Pot",
+    "total_available": "",
+    "mon_order": "",
+    "mon_order_placed": "",
+    "mon_collection": "",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": ""
+  },
+  {
+    "id": "r19",
+    "section": "",
+    "category": "Bread Rolls",
+    "product": "Bread Rolls",
+    "total_available": "",
+    "mon_order": "",
+    "mon_order_placed": "",
+    "mon_collection": "",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": ""
+  },
+  {
+    "id": "r23",
+    "section": "FRUITS & MILK",
+    "category": "Fruits",
+    "product": "strawberry",
+    "total_available": "0",
+    "mon_order": "30",
+    "mon_order_placed": "2026-01-12",
+    "mon_collection": "2026-01-12",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": ""
+  },
+  {
+    "id": "r24",
+    "section": "FRUITS & MILK",
+    "category": "Fruits",
+    "product": "raspberry",
+    "total_available": "0",
+    "mon_order": "15",
+    "mon_order_placed": "",
+    "mon_collection": "",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": ""
+  },
+  {
+    "id": "r25",
+    "section": "FRUITS & MILK",
+    "category": "Fruits",
+    "product": "blueberry",
+    "total_available": "0",
+    "mon_order": "9",
+    "mon_order_placed": "",
+    "mon_collection": "",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": ""
+  },
+  {
+    "id": "r26",
+    "section": "FRUITS & MILK",
+    "category": "Fruits",
+    "product": "blackberry",
+    "total_available": "0",
+    "mon_order": "6",
+    "mon_order_placed": "",
+    "mon_collection": "",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": ""
+  },
+  {
+    "id": "r27",
+    "section": "FRUITS & MILK",
+    "category": "Fruits",
+    "product": "cherry",
+    "total_available": "0",
+    "mon_order": "15",
+    "mon_order_placed": "",
+    "mon_collection": "",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": ""
+  },
+  {
+    "id": "r29",
+    "section": "FRUITS & MILK",
+    "category": "Milk",
+    "product": "blue",
+    "total_available": "24",
+    "mon_order": "",
+    "mon_order_placed": "",
+    "mon_collection": "",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": "yasir ordered more - awaiting further delivery 13/01/26"
+  },
+  {
+    "id": "r30",
+    "section": "FRUITS & MILK",
+    "category": "Milk",
+    "product": "green",
+    "total_available": "8",
+    "mon_order": "",
+    "mon_order_placed": "",
+    "mon_collection": "",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": ""
+  },
+  {
+    "id": "r32",
+    "section": "PACKAGING – MASTER STOCK & ALLOCATION",
+    "category": "Packaging",
+    "product": "Plastic Cans",
+    "total_available": "",
+    "mon_order": "1 box",
+    "mon_order_placed": "2026-01-12",
+    "mon_collection": "2026-01-13",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": "collect Tuesday 13/01/26"
+  },
+  {
+    "id": "r33",
+    "section": "PACKAGING – MASTER STOCK & ALLOCATION",
+    "category": "Packaging",
+    "product": "Cake Rusk Boxes",
+    "total_available": "",
+    "mon_order": "",
+    "mon_order_placed": "",
+    "mon_collection": "",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": ""
+  },
+  {
+    "id": "r34",
+    "section": "PACKAGING – MASTER STOCK & ALLOCATION",
+    "category": "Packaging",
+    "product": "Cream Roll Boxes",
+    "total_available": "",
+    "mon_order": "",
+    "mon_order_placed": "",
+    "mon_collection": "",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": ""
+  },
+  {
+    "id": "r35",
+    "section": "PACKAGING – MASTER STOCK & ALLOCATION",
+    "category": "Packaging",
+    "product": "Panini Papers",
+    "total_available": "",
+    "mon_order": "",
+    "mon_order_placed": "",
+    "mon_collection": "",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": ""
+  },
+  {
+    "id": "r36",
+    "section": "PACKAGING – MASTER STOCK & ALLOCATION",
+    "category": "Packaging",
+    "product": "Pasta Pots",
+    "total_available": "",
+    "mon_order": "",
+    "mon_order_placed": "",
+    "mon_collection": "",
+    "wed_order": "",
+    "wed_order_placed": "",
+    "wed_collection": "",
+    "notes": ""
+  }
+];
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>
